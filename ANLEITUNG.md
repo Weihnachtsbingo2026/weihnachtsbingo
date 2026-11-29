@@ -318,6 +318,13 @@ Eine Familie braucht davon nur einen Bruchteil. Es ist keine Kreditkarte nötig,
 
 ## Update auf die neue Version
 
+### Update „Safari lädt immer die neue Version“
+
+Bisher konnten Browser (vor allem Safari am iPhone) nach einem Update noch alte Dateien aus dem Speicher
+verwenden. Jetzt steht in `index.html` und `admin.html` eine Versionsnummer (`?v=2026-11-29`). Sobald sie sich
+ändert, lädt jeder Browser automatisch die neuen Dateien, ganz ohne Cache leeren. Hochladen:
+`index.html`, `admin.html` und `js/lokal.js`. Wichtig: **immer alle geänderten Dateien zusammen hochladen**.
+
 ### Update „Feld kopieren“
 
 Nur die Dateien bei GitHub hochladen (`index.html`, `style.css`, `js/app.js`). Die Firestore-Regeln und die
