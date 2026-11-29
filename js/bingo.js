@@ -105,16 +105,38 @@ export function scoreBoard(board, drawn) {
   const lines = bingoLines(mask);
   return {
     board, cells, mask, lines,
+    // Längste Reihe: meiste Treffer in einer Reihe, Spalte oder Diagonale (5 = Bingo)
+    bestLine: Math.max(...LINES.map((line) => line.filter((i) => mask[i]).length)),
     hits: mask.filter(Boolean).length,
     filled: cells.filter((c) => c.trim()).length,
   };
 }
 
-/** Rangliste: meiste Bingos, dann meiste Treffer, dann Name. */
-export function ranking(boards, drawn) {
-  return boards.map((b) => scoreBoard(b, drawn))
-    .sort((a, b) => b.lines.length - a.lines.length || b.hits - a.hits
-      || String(a.board.name).localeCompare(String(b.board.name), "de"));
+/**
+ * Wertungen für die Rangliste: jeweils Kennzahlen in absteigender Wichtigkeit.
+ *  - "lines": meiste Bingos (auch diagonal), dann längste Reihe, dann Treffer
+ *  - "hits":  meiste Treffer, dann Bingos, dann längste Reihe
+ */
+export const RANKING_MODES = {
+  lines: (s) => [s.lines.length, s.bestLine, s.hits],
+  hits: (s) => [s.hits, s.lines.length, s.bestLine],
+};
+
+/**
+ * Rangliste nach der gewählten Wertung. Jede Zeile bekommt `rank`;
+ * wer in allen Kennzahlen gleichauf ist, teilt sich den Platz (1, 1, 3, …).
+ */
+export function ranking(boards, drawn, mode = "lines") {
+  const keyOf = RANKING_MODES[mode] ?? RANKING_MODES.lines;
+  const cmp = (a, b) => {
+    const ka = keyOf(a), kb = keyOf(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+    return 0;
+  };
+  const rows = boards.map((b) => scoreBoard(b, drawn))
+    .sort((a, b) => cmp(a, b) || String(a.board.name).localeCompare(String(b.board.name), "de"));
+  rows.forEach((r, i) => { r.rank = i > 0 && cmp(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1; });
+  return rows;
 }
 
 export function boardsWith(boards, word) {
@@ -146,19 +168,140 @@ export function randomId(length = 12) {
   return Array.from(rnd, (x) => ALPHABET[x % ALPHABET.length]).join("");
 }
 
-/** Lesbarer, schwer zu erratender Code für den persönlichen Link, z. B. "oma-k7m2x9qp". */
-export function makePlayerCode(name) {
-  const slug = normalize(name)
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 20);
-  const suffix = randomId(10);
-  return slug ? `${slug}-${suffix}` : suffix;
+// ---------- Konten ----------
+
+export const MIN_NAME_LENGTH = 2;
+export const MAX_NAME_LENGTH = 30;
+export const MIN_PASSWORD_LENGTH = 6; // Mindestlänge von Firebase
+export const MAX_GAME_NAME_LENGTH = 40;
+
+/** Benutzer- oder Spielname: überflüssige Leerzeichen weg. */
+export function cleanName(name, max = MAX_NAME_LENGTH) {
+  return String(name ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export function isValidName(name) {
+  const n = cleanName(name, 1000);
+  return n.length >= MIN_NAME_LENGTH && n.length <= MAX_NAME_LENGTH;
+}
+
+/**
+ * Firebase braucht eine E-Mail-Adresse. Aus dem Benutzernamen wird eine erfundene gemacht
+ * (Groß/Klein egal), an die nie etwas geschickt wird. Gleicher Name = gleiche Adresse,
+ * deshalb gibt es jeden Benutzernamen nur einmal.
+ */
+export async function accountEmail(name) {
+  return `u-${(await nameKey(name)).slice(0, 40)}@weihnachtsbingo.example.com`;
+}
+
+/** Kürzel eines Benutzernamens (SHA-256, Groß/Klein egal) – Dokument-ID in names/. */
+export async function nameKey(name) {
+  const data = new TextEncoder().encode(`weihnachtsbingo-konto:${normalize(name)}`);
+  return toHex(await crypto.subtle.digest("SHA-256", data));
+}
+
+/**
+ * Schlüssel aus Benutzername + Passwort (PBKDF2) – Dokument-ID in logins/. Dort steht das
+ * eigentliche Firebase-Passwort (ein Zufallsgeheimnis). Finden kann es nur, wer Name und Passwort kennt.
+ */
+export async function loginKey(name, password) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`weihnachtsbingo-login:${normalize(name)}`), iterations: 150000 },
+    base, 256);
+  return toHex(bits);
+}
+
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Zufälliges Geheimnis, das als eigentliches Firebase-Passwort dient (kennt der Spieler nicht). */
+export function newSecret() {
+  return randomId(32);
+}
+
+/** Spiel-ID aus einem eingefügten Link (…?spiel=…) oder direkt eingegeben. */
+export function gameIdFrom(text) {
+  const t = String(text ?? "").trim();
+  let id = t;
+  try {
+    id = new URL(t).searchParams.get("spiel") ?? "";
+  } catch {
+    const m = t.match(/[?&]spiel=([a-z0-9]+)/i);
+    if (m) id = m[1];
+  }
+  id = id.toLowerCase();
+  return /^[a-z0-9]{16,32}$/.test(id) ? id : null;
+}
+
+/** Lieder bei einem Spiel eingeschaltet? (Ältere Spiele ohne Angabe: ja) */
+export function songsEnabled(game) {
+  return game?.songsEnabled !== false;
+}
+
+/** Zwei Felder tauschen (Drag & Drop im eigenen Feld). */
+export function swapCells(cells, a, b) {
+  const out = [...cells];
+  [out[a], out[b]] = [out[b], out[a]];
+  return out;
 }
 
 export function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (ch) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
   ));
+}
+
+// ---------- Weihnachtslieder ----------
+
+export const SONGS_PER_DAY = 3;
+export const MAX_SONG_LENGTH = 60;
+
+export function cleanSong(title) {
+  return String(title ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_SONG_LENGTH);
+}
+
+/** Dokument-ID eines Liedes im Pool, z. B. "stille-nacht-heilige-nacht". Gleiche ID = gleiches Lied. */
+export function songId(title) {
+  return normalize(title)
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+/** Lieder eines Tages aus dem Dokument songDays/{n}: { picked: [{ title, by, uid }], random: [title] } */
+export function songDayOf(data) {
+  const picked = (Array.isArray(data?.picked) ? data.picked : [])
+    .filter((p) => p && String(p.title ?? "").trim())
+    .map((p) => ({ title: String(p.title), by: String(p.by ?? ""), uid: String(p.uid ?? "") }));
+  const random = (Array.isArray(data?.random) ? data.random : []).map(String).filter((t) => t.trim());
+  return { picked, random };
+}
+
+/**
+ * Zufällige Lieder aus dem Pool ziehen.
+ * @param pool       alle Liedtitel
+ * @param count      wie viele
+ * @param exclude    Titel, die nicht vorkommen dürfen (z. B. von Spielern gewählte)
+ * @param previous   bisherige Zufallslieder – werden nur genommen, wenn nichts anderes übrig ist
+ * @param usedCount  Map songId → wie oft das Lied an anderen Tagen schon dran ist (seltene zuerst)
+ */
+export function pickRandomSongs(pool, count, { exclude = [], previous = [], usedCount = new Map() } = {}) {
+  const ex = new Set(exclude.map(songId));
+  const prev = new Set(previous.map(songId));
+  const seen = new Set();
+  const candidates = [];
+  for (const title of pool) {
+    const id = songId(title);
+    if (!id || ex.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    candidates.push({ title, rank: (prev.has(id) ? 1000 : 0) + (usedCount.get(id) ?? 0), r: Math.random() });
+  }
+  return candidates
+    .sort((a, b) => a.rank - b.rank || a.r - b.r)
+    .slice(0, Math.max(0, count))
+    .map((c) => c.title);
 }

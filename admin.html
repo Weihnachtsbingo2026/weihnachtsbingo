@@ -5,77 +5,84 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b2a1f">
   <meta name="robots" content="noindex">
-  <title>Bingo Spielleitung</title>
+  <title>Weihnachtsbingo 2026 · Admin</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="js/lokal.js"></script>
 </head>
-<body class="admin">
+<body>
+  <!-- Admin: Passwort-Links für alle Konten. Anmeldung mit dem Admin-Konto (E-Mail + Passwort, in der
+       Firebase-Konsole angelegt); Admin ist, wer zusätzlich in Firestore unter admins/{uid} steht (ANLEITUNG.md). -->
   <header class="top">
     <div class="garland" aria-hidden="true"></div>
-    <h1><span class="star" aria-hidden="true">★</span> Spielleitung</h1>
-    <p class="greeting">Weihnachtsbingo 2026 🎅</p>
+    <h1><span class="star" aria-hidden="true">★</span> Weihnachtsbingo 2026</h1>
+    <p id="greeting" class="greeting">🔧 Admin</p>
   </header>
 
   <main class="wrap">
+    <div id="loading" class="card center loading">
+      <div class="spinner" aria-hidden="true">🎄</div>
+      Wird geladen …
+    </div>
+
     <div id="error" class="card center error" hidden></div>
 
-    <!-- Anmeldung -->
-    <form id="login" class="card pop-in" hidden>
-      <h2>Anmelden</h2>
-      <label>E-Mail <input id="login-email" type="email" autocomplete="username" required></label>
-      <label>Passwort <input id="login-pass" type="password" autocomplete="current-password" required></label>
-      <p id="login-msg" class="msg"></p>
-      <button type="submit" class="btn primary block">Anmelden</button>
-    </form>
-
-    <div id="admin" hidden>
-      <!-- Sperre -->
-      <section class="card lock-card" id="lock-card">
-        <div class="lock-row">
-          <span class="lock-icon" id="lock-icon" aria-hidden="true">✏️</span>
-          <div class="lock-text">
-            <strong id="lock-title">Felder offen</strong>
-            <span id="lock-sub" class="muted">Spieler können ihre Felder bearbeiten.</span>
-          </div>
-          <label class="switch big" title="Felder sperren / entsperren">
-            <input type="checkbox" id="lock-toggle" aria-label="Felder sperren">
-            <span></span>
-          </label>
+    <!-- Anmelden -->
+    <div id="auth" class="card pop-in" hidden>
+      <h2>🔧 Admin-Anmeldung</h2>
+      <p id="auth-note" class="muted">Mit dem Admin-Konto anmelden (E-Mail-Adresse und Passwort, nicht dein Spieler-Konto).</p>
+      <form id="auth-form" autocomplete="on">
+        <label for="auth-email">E-Mail-Adresse</label>
+        <input id="auth-email" type="email" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+        <label for="auth-pass">Passwort</label>
+        <div class="pw-field">
+          <input id="auth-pass" type="password" autocomplete="current-password" required enterkeyhint="go">
+          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false">👁️</button>
         </div>
+        <p id="auth-msg" class="msg"></p>
+        <button type="submit" id="auth-btn" class="btn primary block">Anmelden</button>
+      </form>
+      <p class="center"><button type="button" id="forgot-btn" class="link-btn">Passwort vergessen?</button></p>
+      <p id="forgot-msg" class="hint center"></p>
+      <p class="center"><a class="link-btn" href="index.html">← Zum Weihnachtsbingo</a></p>
+    </div>
+
+    <!-- Kein Admin -->
+    <div id="denied" class="card center pop-in" hidden>
+      <h2>🚫 Kein Zugriff</h2>
+      <p class="muted">Das Konto <strong id="denied-email"></strong> ist (noch) kein Admin.</p>
+      <p class="hint">Admin wird man in der Firebase-Konsole (siehe ANLEITUNG.md, „Admin einrichten“).
+        Die Konto-ID dafür: <code id="denied-uid"></code>
+        <button type="button" class="link-btn" id="denied-copy">kopieren</button></p>
+      <p class="row">
+        <a class="btn block" href="index.html">Zum Weihnachtsbingo</a>
+        <button type="button" class="btn block" data-logout>Abmelden</button>
+      </p>
+    </div>
+
+    <!-- Passwort-Links -->
+    <div id="admin" hidden>
+      <section class="card">
+        <h2>🔑 Passwort zurücksetzen</h2>
+        <p class="muted">Wer sein Passwort vergessen hat: Namen suchen, <strong>🔑 Link erstellen</strong> tippen und den
+          Link schicken. Der Link funktioniert nur einmal; ein neuer Link macht den alten ungültig.</p>
+        <input id="search" type="search" placeholder="Name suchen …" aria-label="Name suchen" autocomplete="off">
+        <p id="count" class="hint"></p>
+        <div id="accounts" class="admin-list"></div>
+        <p class="hint">Fehlt jemand? Dann hat sich die Person seit dem Update noch nicht angemeldet. Sie muss sich
+          einmal anmelden (oder ist noch angemeldet und bestätigt ihr Passwort), erst dann taucht sie hier auf.</p>
       </section>
-
-      <nav class="tabs" id="tabs" role="tablist">
-        <button type="button" data-tab="players" role="tab">👥 <span>Spieler</span></button>
-        <button type="button" data-tab="calendar" role="tab">📅 <span>Kalender</span></button>
-        <span class="tab-ind" aria-hidden="true"></span>
-      </nav>
-
-      <!-- Spieler -->
-      <section class="view" data-view="players" hidden>
-        <section class="card">
-          <h2>Neuer Spieler</h2>
-          <form id="player-form" class="row" autocomplete="off">
-            <input id="player-name" type="text" maxlength="30" placeholder="Name, z. B. Oma" required aria-label="Name">
-            <button type="submit" class="btn primary">Hinzufügen</button>
-          </form>
-        </section>
-        <div id="players" class="boards"></div>
-      </section>
-
-      <!-- Kalender -->
-      <section class="view" data-view="calendar" hidden>
-        <p class="intro-text">Tippe auf einen Tag, um Wörter einzutragen oder zu ändern. Als Spielleitung kannst du auch Türchen bearbeiten, die noch zu sind.</p>
-        <div id="calendar" class="calendar"></div>
-      </section>
-
-      <p class="center"><button type="button" id="logout" class="btn ghost light">Abmelden</button></p>
+      <p class="center">
+        <a class="link-btn" href="index.html">← Zum Weihnachtsbingo</a> ·
+        <button type="button" class="link-btn" data-logout>Abmelden</button>
+      </p>
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="js/admin.js"></script>
 </body>

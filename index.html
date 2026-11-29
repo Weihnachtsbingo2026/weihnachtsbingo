@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="js/lokal.js"></script>
 </head>
 <body>
   <header class="top">
@@ -27,11 +28,115 @@
 
     <div id="error" class="card center error" hidden></div>
 
+    <!-- Anmelden oder Konto erstellen -->
+    <div id="auth" class="card pop-in" hidden>
+      <p id="auth-invite" class="dd-note auth-invite" hidden></p>
+      <div class="seg on-paper" id="auth-mode" role="radiogroup" aria-label="Anmelden oder Konto erstellen">
+        <button type="button" data-mode="login" role="radio">🔑 <span>Anmelden</span></button>
+        <button type="button" data-mode="register" role="radio">🎁 <span>Konto erstellen</span></button>
+      </div>
+      <form id="auth-form" autocomplete="on">
+        <label for="auth-name" id="auth-name-label">Benutzername</label>
+        <input id="auth-name" type="text" maxlength="30" autocomplete="username" autocapitalize="words" required>
+        <p class="hint" data-only="register">Unter diesem Namen sehen dich die anderen, z. B. „Oma Erika“. Beim Anmelden ist Groß- und Kleinschreibung egal.</p>
+        <label for="auth-pass">Passwort</label>
+        <div class="pw-field">
+          <input id="auth-pass" type="password" autocomplete="current-password" required enterkeyhint="go">
+          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false">👁️</button>
+        </div>
+        <p class="hint" data-only="register">Mindestens 6 Zeichen. <strong>Gut merken!</strong> Falls du es doch vergisst, bekommst du einen Link zum Zurücksetzen.</p>
+        <p id="auth-msg" class="msg"></p>
+        <button type="submit" id="auth-btn" class="btn primary block">Anmelden</button>
+      </form>
+      <p class="center" data-only="login">
+        <button type="button" id="forgot-open" class="link-btn">Passwort vergessen?</button>
+      </p>
+      <div id="forgot-box" class="sub-box" hidden>
+        <p class="muted">Kein Problem: Sag <strong>Tobias</strong> Bescheid. Er schickt dir einen
+          <strong>Link zum Zurücksetzen</strong>, über den du ein neues Passwort festlegst.</p>
+      </div>
+      <div class="auth-guest">
+        <p class="divider"><span>oder ohne Konto</span></p>
+        <button type="button" id="auth-guest" class="btn block">👀 Als Gast zuschauen</button>
+        <form id="guest-form" class="sub-box" autocomplete="off" hidden>
+          <label for="guest-link">Link zum Spiel</label>
+          <input id="guest-link" type="url" placeholder="Einladungs- oder Zuschauer-Link einfügen" enterkeyhint="go">
+          <p id="guest-msg" class="msg"></p>
+          <button type="submit" class="btn primary block">Zuschauen</button>
+          <p class="hint">Als Gast siehst du alle Felder, die Rangliste und den Kalender, kannst aber nichts eintragen.</p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Meine Spiele -->
+    <div id="home" hidden>
+      <p class="intro-text">🎄 Deine Spiele</p>
+      <div id="home-games" class="game-list"></div>
+      <section class="card">
+        <h2>➕ Neues Spiel erstellen</h2>
+        <p class="muted">Du wirst die Spielleitung: Du verschickst den Einladungslink, sperrst die Felder und verwaltest die Mitspieler. Mitspielen tust du natürlich auch.</p>
+        <form id="create-form" class="row" autocomplete="off">
+          <input id="create-name" type="text" maxlength="40" placeholder="z. B. Familie Müller" aria-label="Name des neuen Spiels" enterkeyhint="go">
+          <button type="submit" id="create-btn" class="btn primary">Erstellen</button>
+        </form>
+        <label class="check">
+          <input type="checkbox" id="create-songs" checked>
+          <span>🎶 Mit Weihnachtsliedern für jeden Abend (kannst du später ändern)</span>
+        </label>
+        <p class="hint">Bei einem anderen Spiel mitmachen? Dann öffne einfach den Einladungslink, den du bekommen hast.</p>
+      </section>
+      <p class="center account-row">
+        <button type="button" class="btn ghost light" data-action="password">🔑 Passwort ändern</button>
+        <button type="button" class="btn ghost light" data-action="logout">Abmelden</button>
+      </p>
+    </div>
+
+    <!-- Einladung annehmen (angemeldet, aber noch nicht dabei) -->
+    <div id="invite" class="card pop-in" hidden>
+      <h2>Einladung 🎄</h2>
+      <p>Du wurdest zum Weihnachtsbingo <strong id="invite-game"></strong> eingeladen.</p>
+      <p id="invite-owner" class="muted"></p>
+      <p id="invite-msg" class="msg"></p>
+      <div class="choices">
+        <button type="button" id="invite-join" class="btn primary block">🎁 Mitspielen</button>
+        <button type="button" id="invite-watch" class="btn block">👀 Nur zuschauen</button>
+        <button type="button" class="btn ghost block" data-action="home">Zu meinen Spielen</button>
+      </div>
+    </div>
+
+    <!-- Neues Passwort über den Link vom Admin (?passwort=…, erzeugt in admin.html) -->
+    <div id="reset" class="card pop-in" hidden>
+      <h2>🔑 Neues Passwort</h2>
+      <p id="reset-for" class="muted"></p>
+      <form id="reset-form" autocomplete="on">
+        <input id="reset-name" type="text" autocomplete="username" hidden>
+        <label for="reset-pass">Neues Passwort (mindestens 6 Zeichen)</label>
+        <div class="pw-field">
+          <input id="reset-pass" type="password" autocomplete="new-password" required enterkeyhint="done">
+          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false">👁️</button>
+        </div>
+        <p class="hint">Danach meldest du dich wie gewohnt mit deinem Benutzernamen und dem neuen Passwort an.</p>
+        <p id="reset-msg" class="msg"></p>
+        <button type="submit" id="reset-btn" class="btn primary block">Passwort speichern</button>
+      </form>
+    </div>
+
     <div id="game" hidden>
-      <nav class="tabs" id="tabs" role="tablist">
+      <!-- Spiel wechseln (nur angemeldet) -->
+      <div id="game-bar" class="game-bar" hidden>
+        <button type="button" class="game-home" data-action="home" aria-label="Meine Spiele" title="Meine Spiele">🏠</button>
+        <select id="game-switch" aria-label="Spiel wechseln"></select>
+      </div>
+      <div id="guest-bar" class="pill" hidden>
+        <span id="guest-text"></span>
+        <button type="button" id="guest-action" class="link-btn"></button>
+      </div>
+      <nav class="tabs stacked" id="tabs" role="tablist">
         <button type="button" data-tab="mine" role="tab">🎄 <span>Mein Feld</span></button>
         <button type="button" data-tab="all" role="tab">👀 <span>Alle Felder</span></button>
         <button type="button" data-tab="calendar" role="tab">📅 <span>Kalender</span></button>
+        <button type="button" data-tab="songs" role="tab">🎶 <span>Lieder</span></button>
+        <button type="button" data-tab="settings" role="tab" hidden>⚙️ <span>Spiel</span></button>
         <span class="tab-ind" aria-hidden="true"></span>
       </nav>
 
@@ -44,11 +149,20 @@
           <div class="progress-bar"><span id="progress-fill"></span></div>
           <p id="progress" class="progress"></p>
         </div>
+        <p class="center account-row">
+          <button type="button" class="btn ghost light" data-action="password">🔑 Passwort ändern</button>
+          <button type="button" id="leave" class="btn ghost light">🚪 Spiel verlassen</button>
+          <button type="button" class="btn ghost light" data-action="logout">Abmelden</button>
+        </p>
       </section>
 
       <!-- Alle Felder -->
       <section class="view" data-view="all" hidden>
-        <p class="intro-text">So stehen alle Mitspieler gerade da.</p>
+        <p class="intro-text">Rangliste – gewertet nach:</p>
+        <div class="seg" id="rank-mode" role="radiogroup" aria-label="Wertung der Rangliste">
+          <button type="button" data-mode="lines" role="radio">🎉 <span>Bingos &amp; längste Reihe</span></button>
+          <button type="button" data-mode="hits" role="radio">🎯 <span>Meiste Treffer</span></button>
+        </div>
         <div id="boards" class="boards"></div>
       </section>
 
@@ -57,6 +171,12 @@
         <p id="calendar-note" class="intro-text"></p>
         <div id="calendar" class="calendar"></div>
       </section>
+
+      <!-- Weihnachtslieder (Inhalt baut js/songs.js) -->
+      <section class="view" data-view="songs" id="songs" hidden></section>
+
+      <!-- Einstellungen der Spielleitung (Inhalt baut js/settings.js) -->
+      <section class="view" data-view="settings" id="settings" hidden></section>
     </div>
   </main>
 
@@ -71,6 +191,32 @@
         <button type="button" id="editor-cancel" class="btn ghost">Abbrechen</button>
         <button type="button" id="editor-clear" class="btn ghost">Leeren</button>
         <button type="submit" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Passwort ändern -->
+  <div id="pw-dialog" class="overlay" hidden>
+    <form id="pw-form" class="dialog" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <h2 id="pw-title">Passwort ändern</h2>
+      <p id="pw-intro" class="muted" hidden>Einmalig nach dem Update: Bitte gib dein Passwort noch einmal ein.
+        Danach kann ein vergessenes Passwort zurückgesetzt werden.</p>
+      <label for="pw-old" id="pw-old-label">Bisheriges Passwort</label>
+      <div class="pw-field">
+        <input id="pw-old" type="password" autocomplete="current-password">
+        <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false">👁️</button>
+      </div>
+      <div id="pw-new-box">
+        <label for="pw-new">Neues Passwort (mindestens 6 Zeichen)</label>
+        <div class="pw-field">
+          <input id="pw-new" type="password" autocomplete="new-password" enterkeyhint="done">
+          <button type="button" class="pw-toggle" aria-label="Passwort anzeigen" aria-pressed="false">👁️</button>
+        </div>
+      </div>
+      <p id="pw-msg" class="msg"></p>
+      <div class="buttons">
+        <button type="button" id="pw-cancel" class="btn ghost">Abbrechen</button>
+        <button type="submit" id="pw-save" class="btn primary">Speichern</button>
       </div>
     </form>
   </div>
