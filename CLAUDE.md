@@ -69,6 +69,7 @@ Flows (all multi-doc writes are **one batch** so the rules can cross-check with 
 - Register: `createUserWithEmailAndPassword(accountEmail, secret)`, then `users/{uid}` + `logins/{key}` + `recovery/{uid}` in one batch (`signedIn(user, created)`).
 - Join via invite: `boards/{uid}` + `members/{uid}` (with the invite code) + `arrayUnion`.
 - Leave: delete board + member + `arrayRemove`. The owner cannot leave, only delete the game.
+- Copy own field between games ("📋 Feld mit anderem Spiel kopieren" in `app.js`): reads `boards/{uid}` of the user's other games and writes only `cells` to the own board of the target game, which the existing self-update rule already allows (not while locked). No new docs or fields.
 - Owner removes a player: delete board + member. The removed player's `users.games` is cleaned up by their own client when it sees a server snapshot without its board (`render()` in `app.js`); deleted games are cleaned up the same way (`gameGone()`, `loadGameInfos()`).
 - Reset (`resetGame()` in `settings.js`): unlock, delete other boards, members, `songDays` (optionally `days`), clear the owner's cells. Delete game: all subcollections, then the game doc.
 

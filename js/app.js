@@ -649,6 +649,7 @@ function closeGame() {
   stopSongs();
   dayEditor.close();
   if (state.editIndex !== null) closeEditor();
+  if (!$("copy-dialog").hidden) closeOverlay($("copy-dialog"));
   Object.assign(state, {
     gameId: null, game: null, boards: null, dayDocs: null, days: new Map(),
     prevMask: null, firstRender: true, settingsStarted: false, boardsFromCache: true,
@@ -961,10 +962,14 @@ function renderMine(board) {
 
   // Status
   const free = CELL_COUNT - score.filled;
+  const hasOthers = otherGames().length > 0;
   $("status").innerHTML = isLocked
     ? "🔒 Die Felder sind gesperrt – jetzt heißt es abwarten!"
     : `✏️ Tippe auf ein Feld, um ein Wort einzutragen${free ? ` · <strong>noch ${free} frei</strong>` : " · alles ausgefüllt 👍"}
-       <small class="status-sub">↔️ Zum Tauschen ein Feld auf ein anderes ziehen (am Handy kurz gedrückt halten)</small>`;
+       <small class="status-sub">${score.filled === 0 && hasOthers
+         ? "📋 Oder übernimm dein Feld aus einem anderen Spiel (Knopf unter dem Feld)."
+         : "↔️ Zum Tauschen ein Feld auf ein anderes ziehen (am Handy kurz gedrückt halten)"}</small>`;
+  $("copy-row").hidden = !hasOthers;
   $("status").classList.toggle("locked", isLocked);
 
   // Feld
@@ -1189,6 +1194,111 @@ async function saveCell(value) {
   }
 }
 
+// ---------- Feld mit einem anderen eigenen Spiel kopieren ----------
+// Nur die Wörter (cells) des eigenen Feldes werden geschrieben – wie beim normalen Eintragen.
+// Keine neuen Felder in der Datenbank; gesperrte Spiele lassen sich nicht überschreiben.
+
+/** Andere eigene Spiele (ohne das geöffnete). */
+const otherGames = () => myGames().filter((id) => id !== state.gameId);
+
+/** Geladene Daten für den Dialog: [{ id, name, locked, cells }] */
+let copyTargets = [];
+let copyBusy = false;
+
+const filledCount = (cells) => cells.filter((c) => c.trim()).length;
+
+async function openCopyDialog() {
+  if (!me()) return;
+  copyTargets = [];
+  $("copy-list").innerHTML = `<p class="copy-empty">Wird geladen …</p>`;
+  openOverlay($("copy-dialog"));
+  const uid = state.user.uid;
+  const results = await Promise.all(otherGames().map(async (id) => {
+    try {
+      const [g, b] = await Promise.all([getDoc(doc(db, "games", id)), getDoc(doc(db, "games", id, "boards", uid))]);
+      if (!g.exists() || !b.exists()) return null;
+      return { id, name: String(g.data().name ?? "Weihnachtsbingo"), locked: g.data().locked === true, cells: cellsOf(b.data()) };
+    } catch (err) {
+      console.warn("Feld kopieren:", err);
+      return null;
+    }
+  }));
+  copyTargets = results.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  renderCopyList();
+}
+
+function renderCopyList() {
+  const list = $("copy-list");
+  if (!copyTargets.length) {
+    list.innerHTML = `<p class="copy-empty">Du hast in keinem anderen Spiel ein Feld. Sobald du bei einem weiteren Spiel mitspielst, kannst du hier kopieren.</p>`;
+    return;
+  }
+  const here = cellsOf(me());
+  const hereLocked = locked();
+  list.innerHTML = copyTargets.map((t) => {
+    const n = filledCount(t.cells);
+    const preview = { cells: t.cells, mask: Array(CELL_COUNT).fill(false), lines: [] };
+    return `<article class="copy-game">
+      <header>
+        <strong class="name">${escapeHtml(t.name)}</strong>
+        ${t.locked ? `<span class="tag soft">🔒 gesperrt</span>` : ""}
+      </header>
+      <p class="meta">${n ? `${n}/${CELL_COUNT} Felder ausgefüllt` : "Feld ist noch leer"}</p>
+      ${n ? miniGridHtml(preview, new Map()) : ""}
+      <div class="copy-actions">
+        <button type="button" class="btn small" data-copy-here="${escapeHtml(t.id)}"
+          ${!n || hereLocked || copyBusy ? "disabled" : ""}>⬇️ Hierher übernehmen</button>
+        <button type="button" class="btn small ghost" data-copy-there="${escapeHtml(t.id)}"
+          ${!filledCount(here) || t.locked || copyBusy ? "disabled" : ""}>⬆️ Dieses Feld dorthin kopieren</button>
+      </div>
+    </article>`;
+  }).join("") + (hereLocked ? `<p class="copy-empty">🔒 Dieses Spiel ist gesperrt – hierher übernehmen geht gerade nicht.</p>` : "");
+}
+
+/** Feld aus einem anderen Spiel ins geöffnete übernehmen. */
+async function copyHere(t) {
+  const here = cellsOf(me());
+  if (filledCount(here) && !confirm(`Dein Feld in „${state.game?.name ?? ""}“ wird durch das Feld aus „${t.name}“ ersetzt. Fortfahren?`)) return;
+  await writeCells(state.gameId, t.cells, `📋 Feld aus „${t.name}“ übernommen.`);
+  closeOverlay($("copy-dialog"));
+}
+
+/** Feld des geöffneten Spiels in ein anderes Spiel kopieren. */
+async function copyThere(t) {
+  const cells = cellsOf(me());
+  if (filledCount(t.cells) && !confirm(`Dein Feld in „${t.name}“ wird durch dieses Feld ersetzt. Fortfahren?`)) return;
+  if (await writeCells(t.id, cells, `📋 Feld nach „${t.name}“ kopiert.`)) t.cells = cells;
+  renderCopyList();
+}
+
+async function writeCells(gameId, cells, successText) {
+  copyBusy = true;
+  renderCopyList();
+  try {
+    await updateDoc(doc(db, "games", gameId, "boards", state.user.uid), { cells });
+    toast(successText, 4000);
+    return true;
+  } catch (err) {
+    console.error(err);
+    toast("Kopieren hat nicht geklappt. Ist das Spiel vielleicht gesperrt?", 5000);
+    return false;
+  } finally {
+    copyBusy = false;
+  }
+}
+
+$("copy-open").addEventListener("click", openCopyDialog);
+$("copy-close").addEventListener("click", () => closeOverlay($("copy-dialog")));
+$("copy-dialog").addEventListener("click", (e) => { if (e.target === $("copy-dialog")) closeOverlay($("copy-dialog")); });
+$("copy-list").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled || copyBusy) return;
+  const t = copyTargets.find((x) => x.id === (b.dataset.copyHere ?? b.dataset.copyThere));
+  if (!t) return;
+  if (b.dataset.copyHere) copyHere(t);
+  else copyThere(t);
+});
+
 $("editor-form").addEventListener("submit", (e) => {
   e.preventDefault();
   saveCell($("editor-input").value);
@@ -1199,7 +1309,9 @@ $("editor").addEventListener("click", (e) => { if (e.target === $("editor")) clo
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (state.editIndex !== null) closeEditor();
-  else if (!$("pw-dialog").hidden) closePasswordDialog();});
+  else if (!$("copy-dialog").hidden) closeOverlay($("copy-dialog"));
+  else if (!$("pw-dialog").hidden) closePasswordDialog();
+});
 
 // Türchen öffnen sich um Mitternacht
 setInterval(renderCalendar, 60_000);

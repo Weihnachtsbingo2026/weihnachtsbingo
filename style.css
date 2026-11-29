@@ -1029,6 +1029,25 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
 .collapse-inner { overflow: hidden; }
 .collapse.open .collapse-inner { padding-top: 12px; }
 
+/* ---------- Feld kopieren ---------- */
+
+.copy-row { margin: 0; }
+.copy-intro { margin-top: 0; font-size: 0.95rem; }
+.copy-list { display: grid; gap: 12px; margin: 12px 0 4px; }
+.copy-empty { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--paper-2); color: var(--muted); font-weight: 600; text-align: center; }
+.copy-game {
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--border);
+  animation: fade-up 0.35s var(--ease) both;
+}
+.copy-game header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.copy-game .name { min-width: 0; overflow-wrap: anywhere; }
+.copy-game .grid.mini { margin: 8px 0 0; }
+.copy-actions { display: grid; gap: 8px; margin-top: 10px; }
+@media (min-width: 420px) { .copy-actions { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- Dialoge ---------- */
 
 .overlay {

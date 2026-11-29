@@ -152,6 +152,11 @@ mit einem zweiten Testkonto beitreten.
 - **🏠 Meine Spiele** zeigt alle eigenen Spiele (👑 = du leitest das Spiel).
 - Im Spiel oben über die **Auswahlliste** direkt zu einem anderen Spiel wechseln.
 - Das Feld, die Rangliste, der Kalender und die Lieder gehören immer zu einem Spiel.
+- **📋 Feld mit anderem Spiel kopieren** (unter dem eigenen Feld, nur wenn man bei mehreren Spielen dabei ist):
+  Damit muss man nicht alles doppelt ausfüllen. **⬇️ Hierher übernehmen** holt das Feld aus einem anderen
+  Spiel, **⬆️ Dieses Feld dorthin kopieren** schickt es in ein anderes Spiel. Danach sind beide Felder
+  unabhängig, man kann sie also unterschiedlich weiter bearbeiten. Ein **gesperrtes** Spiel lässt sich nicht
+  überschreiben. Steht im Ziel schon etwas, fragt die Seite vorher nach.
 - **🚪 Spiel verlassen** (unter dem eigenen Feld) nimmt dich samt Feld aus einem Spiel. Zurück geht es
   nur wieder über den Einladungslink. Die Spielleitung kann ihr eigenes Spiel nicht verlassen, nur löschen.
 
@@ -312,6 +317,11 @@ Der kostenlose Firebase-Tarif „Spark“ erlaubt 50.000 Lesevorgänge und 20.00
 Eine Familie braucht davon nur einen Bruchteil. Es ist keine Kreditkarte nötig, also können keine Kosten entstehen.
 
 ## Update auf die neue Version
+
+### Update „Feld kopieren“
+
+Nur die Dateien bei GitHub hochladen (`index.html`, `style.css`, `js/app.js`). Die Firestore-Regeln und die
+Datenbank bleiben unverändert, laufende Spiele sind nicht betroffen.
 
 ### Update „Excel-Sicherung“
 
