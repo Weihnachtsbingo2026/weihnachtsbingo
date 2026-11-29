@@ -37,7 +37,7 @@
       </div>
       <form id="auth-form" autocomplete="on">
         <label for="auth-name" id="auth-name-label">Benutzername</label>
-        <input id="auth-name" type="text" maxlength="30" autocomplete="username" autocapitalize="words" required>
+        <input id="auth-name" type="text" maxlength="30" autocomplete="username" autocapitalize="words" spellcheck="false" required>
         <p class="hint" data-only="register">Unter diesem Namen sehen dich die anderen, z. B. „Oma Erika“. Beim Anmelden ist Groß- und Kleinschreibung egal.</p>
         <label for="auth-pass">Passwort</label>
         <div class="pw-field">
@@ -60,7 +60,7 @@
         <button type="button" id="auth-guest" class="btn block">👀 Als Gast zuschauen</button>
         <form id="guest-form" class="sub-box" autocomplete="off" hidden>
           <label for="guest-link">Link zum Spiel</label>
-          <input id="guest-link" type="url" placeholder="Einladungs- oder Zuschauer-Link einfügen" enterkeyhint="go">
+          <input id="guest-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… (Link einfügen)" enterkeyhint="go">
           <p id="guest-msg" class="msg"></p>
           <button type="submit" class="btn primary block">Zuschauen</button>
           <p class="hint">Als Gast siehst du alle Felder, die Rangliste und den Kalender, kannst aber nichts eintragen.</p>
@@ -144,7 +144,7 @@
       <section class="view" data-view="mine" hidden>
         <div id="bingo" class="bingo-banner" hidden></div>
         <p id="status" class="pill"></p>
-        <div id="grid" class="grid board" role="grid" aria-label="Dein Bingo-Feld"></div>
+        <div id="grid" class="grid board" role="group" aria-label="Dein Bingo-Feld"></div>
         <div class="progress-wrap">
           <div class="progress-bar"><span id="progress-fill"></span></div>
           <p id="progress" class="progress"></p>
@@ -221,7 +221,7 @@
     </form>
   </div>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

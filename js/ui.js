@@ -30,6 +30,15 @@ export async function copyText(text, done = "🔗 Link kopiert.") {
   }
 }
 
+/**
+ * Klasse für lange Wörter in engen Kästchen (Bingo-Feld, Mini-Felder, Türchen):
+ * je länger das längste Wort, desto etwas kleiner die Schrift – sonst bricht es mitten im Wort um.
+ */
+export function fitClass(...texts) {
+  const longest = Math.max(0, ...texts.flatMap((t) => String(t ?? "").split(/\s+/)).map((w) => w.length));
+  return longest >= 12 ? "fit-xs" : longest >= 9 ? "fit-s" : "";
+}
+
 // ---------- Toast ----------
 
 let toastTimer;
@@ -374,7 +383,7 @@ export function miniGridHtml(score, drawn) {
     if (score.mask[i]) cls.push("hit");
     if (onLine.has(i)) cls.push("line");
     const day = score.mask[i] ? drawn.get(normalize(c)) : null;
-    return `<div class="${cls.join(" ")}" title="${escapeHtml(c)}${day ? ` – ${day}. Dezember` : ""}"><span>${escapeHtml(c) || "·"}</span></div>`;
+    return `<div class="${cls.join(" ")}" title="${escapeHtml(c)}${day ? ` – ${day}. Dezember` : ""}"><span class="${fitClass(c)}">${escapeHtml(c) || "·"}</span></div>`;
   }).join("")}</div>`;
 }
 
@@ -407,7 +416,7 @@ export function calendarHtml(days, boards, { myCells = [], admin = false, songs 
     return `<button type="button" class="${cls.join(" ")}" data-day="${n}" style="--i:${idx}"
         aria-label="${n}. Dezember${words.length ? ": " + escapeHtml(words.join(", ")) : ""}${songCount ? `, Lieder: ${escapeHtml(songTitles.join(", "))}` : ""}">
       <span class="door-num">${n}</span>
-      ${words.length ? `<span class="door-words">${shown}${more}</span>`
+      ${words.length ? `<span class="door-words ${fitClass(...words.slice(0, 3))}">${shown}${more}</span>`
         : `<span class="door-empty">${open ? "＋" : "❄"}</span>`}
       ${hitters.size ? `<span class="door-hits" title="So viele Spieler haben ein Wort von diesem Tag">🎯 ${hitters.size}</span>` : ""}
       ${songCount ? `<span class="door-songs" title="${escapeHtml(songTitles.join(" · "))}">🎶 ${songCount}</span>` : ""}

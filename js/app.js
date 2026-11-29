@@ -18,7 +18,7 @@ import {
 import {
   $, toast, initTabs, startSnow, confetti, openOverlay, closeOverlay, miniGridHtml, calendarHtml,
   createDayEditor, storageGet, storageSet, storageRemove, reducedMotion, initPasswordToggles,
-  resetPasswords, enableCellDrag,
+  resetPasswords, enableCellDrag, fitClass,
 } from "./ui.js";
 import { createSongsView, seedDefaultSongs } from "./songs.js";
 import { createSettingsView } from "./settings.js";
@@ -973,7 +973,9 @@ function renderMine(board) {
     btn.classList.toggle("hit", hit);
     btn.classList.toggle("line", onLine.has(i));
     btn.disabled = !canEdit;
-    btn.querySelector(".cell-word").textContent = word.trim() ? word : (canEdit ? "+" : "–");
+    const wordEl = btn.querySelector(".cell-word");
+    wordEl.textContent = word.trim() ? word : (canEdit ? "+" : "–");
+    wordEl.className = `cell-word ${fitClass(word)}`.trim();
     const day = hit ? drawn.get(normalize(word)) : null;
     btn.querySelector(".cell-day").textContent = day ? `${day}.` : "";
     btn.setAttribute("aria-label", `Feld ${i + 1}: ${word || "leer"}${hit ? `, am ${day}. Dezember gezogen` : ""}`);
