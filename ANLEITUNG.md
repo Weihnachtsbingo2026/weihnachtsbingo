@@ -260,7 +260,7 @@ im Reiter **⚙️ Spiel** ausschalten, wenn sie bei einem Spiel nicht passen.
 
 ### Spiel sichern und wiederherstellen (Spielleitung)
 
-Im Reiter **⚙️ Spiel** unter **Sichern & Wiederherstellen**:
+Im Reiter **⚙️ Spiel** in der Karte **💾 Sicherung**:
 
 - **📥 Als Excel exportieren** lädt eine `.xlsx`-Datei herunter (öffnet sich mit Excel, LibreOffice oder
   Google Tabellen). Sie hat zwei Tabellen:

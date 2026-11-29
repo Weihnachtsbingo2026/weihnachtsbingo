@@ -39,13 +39,24 @@ export function watchLink(gameId) {
 export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => {} }) {
   const st = { invite: null, openGrids: new Set(), busy: false };
 
+  // Jeder Bereich ist eine Karte mit demselben Kopf: Symbol, Überschrift, kurze Unterzeile
+  const head = (icon, title, sub, extra = "") => `
+      <div class="set-head">
+        <span class="set-icon" aria-hidden="true">${icon}</span>
+        <div class="set-title">
+          <h2>${title}</h2>
+          <p class="set-sub">${sub}</p>
+        </div>
+        ${extra}
+      </div>`;
+
   root.innerHTML = `
-    <section class="card lock-card" data-lock-card>
-      <div class="lock-row">
-        <span class="lock-icon" data-lock-icon aria-hidden="true">✏️</span>
-        <div class="lock-text">
-          <strong data-lock-title>Felder offen</strong>
-          <span class="muted" data-lock-sub></span>
+    <section class="card set-card lock-card" data-lock-card>
+      <div class="set-head">
+        <span class="set-icon" data-lock-icon aria-hidden="true">✏️</span>
+        <div class="set-title">
+          <h2 data-lock-title>Felder offen</h2>
+          <p class="set-sub" data-lock-sub></p>
         </div>
         <label class="switch big" title="Felder sperren / entsperren">
           <input type="checkbox" data-lock aria-label="Felder sperren">
@@ -54,11 +65,14 @@ export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => 
       </div>
     </section>
 
-    <section class="card">
-      <h2>Spielname</h2>
-      <form class="row" data-name-form autocomplete="off">
-        <input type="text" data-name maxlength="${MAX_GAME_NAME_LENGTH}" aria-label="Spielname" enterkeyhint="done">
-        <button type="submit" class="btn primary">Speichern</button>
+    <section class="card set-card">
+      ${head("🎄", "Spiel", "Name und Weihnachtslieder")}
+      <form data-name-form autocomplete="off">
+        <label class="set-label" for="set-name">Spielname</label>
+        <div class="row">
+          <input type="text" id="set-name" data-name maxlength="${MAX_GAME_NAME_LENGTH}" enterkeyhint="done">
+          <button type="submit" class="btn primary">Speichern</button>
+        </div>
       </form>
       <label class="perm">
         <span>🎶 Weihnachtslieder für jeden Abend
@@ -67,37 +81,42 @@ export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => 
       </label>
     </section>
 
-    <section class="card">
-      <h2>Einladungslink</h2>
-      <p class="muted">Wer diesen Link öffnet, kann mit seinem Konto beitreten oder als Gast zuschauen. Du kannst ihn einfach in die Familiengruppe schicken.</p>
-      <input type="text" data-invite-link readonly aria-label="Einladungslink" value="Wird geladen …">
-      <div class="row wrap-row actions">
-        <button type="button" class="btn small" data-invite-copy>🔗 Link kopieren</button>
-        <a class="btn small" data-invite-wa target="_blank" rel="noopener">💬 WhatsApp</a>
-        <button type="button" class="btn small ghost danger" data-invite-renew>Neuen Link erzeugen</button>
+    <section class="card set-card">
+      ${head("🔗", "Einladen", "Mitspieler und Zuschauer dazuholen")}
+      <div class="set-block">
+        <h3 class="set-label">Einladungslink</h3>
+        <p class="hint">Zum Mitspielen: Wer ihn öffnet, kann mit seinem Konto beitreten. Einfach in die Familiengruppe schicken.</p>
+        <input type="text" data-invite-link readonly aria-label="Einladungslink" value="Wird geladen …">
+        <div class="row wrap-row actions">
+          <button type="button" class="btn small" data-invite-copy>🔗 Link kopieren</button>
+          <a class="btn small" data-invite-wa target="_blank" rel="noopener">💬 WhatsApp</a>
+          <button type="button" class="btn small ghost danger" data-invite-renew>Neuen Link erzeugen</button>
+        </div>
+        <label class="perm">
+          <span>Neue Spieler dürfen beitreten</span>
+          <span class="switch"><input type="checkbox" data-invite-open><span></span></span>
+        </label>
       </div>
-      <label class="perm">
-        <span>Neue Spieler dürfen beitreten</span>
-        <span class="switch"><input type="checkbox" data-invite-open><span></span></span>
-      </label>
-      <h2 class="watch-link">Zuschauer-Link</h2>
-      <p class="muted">Damit kann man ohne Konto zuschauen (alle Felder, Rangliste, Kalender), aber nicht beitreten.
-        Praktisch für Verwandte, die nur mitfiebern wollen.</p>
-      <input type="text" data-watch-link readonly aria-label="Zuschauer-Link">
-      <div class="row wrap-row actions">
-        <button type="button" class="btn small" data-watch-copy>🔗 Link kopieren</button>
-        <a class="btn small" data-watch-wa target="_blank" rel="noopener">💬 WhatsApp</a>
+      <div class="set-block">
+        <h3 class="set-label">Zuschauer-Link</h3>
+        <p class="hint">Ohne Konto zuschauen (alle Felder, Rangliste, Kalender), aber nicht beitreten. Praktisch für Verwandte, die nur mitfiebern wollen.</p>
+        <input type="text" data-watch-link readonly aria-label="Zuschauer-Link">
+        <div class="row wrap-row actions">
+          <button type="button" class="btn small" data-watch-copy>🔗 Link kopieren</button>
+          <a class="btn small" data-watch-wa target="_blank" rel="noopener">💬 WhatsApp</a>
+        </div>
       </div>
     </section>
 
-    <p class="intro-text">👥 Spieler</p>
-    <div class="boards" data-players></div>
+    <section class="card set-card">
+      ${head("👥", `Spieler <span class="tag soft" data-player-count></span>`, "Felder ansehen, Rechte vergeben, Spieler entfernen")}
+      <div class="players" data-players></div>
+    </section>
 
-    <section class="card">
-      <h2>Sichern &amp; Wiederherstellen</h2>
-      <p class="muted">Lädt das Spiel als Excel-Datei herunter. Darin stehen zwei Tabellen: „Felder“ (Name, Nr, Feld –
-        25 Zeilen pro Spieler) und „Wörter“ (Tag, Wort – alle gezogenen Wörter). Mit so einer Datei kannst du Felder und
-        Kalenderwörter später wieder einspielen.</p>
+    <section class="card set-card">
+      ${head("💾", "Sicherung", "Als Excel-Datei sichern und wieder einspielen")}
+      <p class="hint">Die Datei enthält zwei Tabellen: „Felder“ (Name, Nr, Feld – 25 Zeilen pro Spieler) und „Wörter“
+        (Tag, Wort). Damit kannst du Felder und Kalenderwörter später wieder einspielen.</p>
       <div class="row wrap-row actions">
         <button type="button" class="btn small" data-export>📥 Als Excel exportieren</button>
         <button type="button" class="btn small" data-import>📤 Excel importieren …</button>
@@ -105,13 +124,18 @@ export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => 
       <input type="file" data-import-file accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
     </section>
 
-    <section class="card danger-card">
-      <h2>Spiel zurücksetzen</h2>
-      <p class="muted">Entfernt alle anderen Spieler mit ihren Feldern und die Lieder aller Abende. Dein Feld wird geleert. Liederpool und Einladungslink bleiben.</p>
-      <button type="button" class="btn ghost danger block" data-reset-open>🗑️ Spiel zurücksetzen …</button>
-      <h2 class="danger-gap">Spiel löschen</h2>
-      <p class="muted">Löscht das ganze Spiel mit allen Feldern, Wörtern und Liedern.</p>
-      <button type="button" class="btn ghost danger block" data-delete-open>❌ Spiel löschen …</button>
+    <section class="card set-card danger-card">
+      ${head("⚠️", "Gefahrenzone", "Das lässt sich nicht rückgängig machen.")}
+      <div class="set-block">
+        <h3 class="set-label">Spiel zurücksetzen</h3>
+        <p class="hint">Entfernt alle anderen Spieler mit ihren Feldern und die Lieder aller Abende. Dein Feld wird geleert. Liederpool und Einladungslink bleiben.</p>
+        <button type="button" class="btn ghost danger block" data-reset-open>🗑️ Spiel zurücksetzen …</button>
+      </div>
+      <div class="set-block">
+        <h3 class="set-label">Spiel löschen</h3>
+        <p class="hint">Löscht das ganze Spiel mit allen Feldern, Wörtern und Liedern.</p>
+        <button type="button" class="btn ghost danger block" data-delete-open>❌ Spiel löschen …</button>
+      </div>
     </section>`;
 
   // Dialoge
@@ -237,14 +261,15 @@ ${link}`);
     const container = q("[data-players]");
     const drawn = drawnMap(days);
     const rows = ranking(boards, drawn);
+    q("[data-player-count]").textContent = rows.length;
 
     if (rows.length <= 1) {
-      if (!container.querySelector(".intro-text")) {
+      if (!container.querySelector(".players-empty")) {
         container.insertAdjacentHTML("afterbegin",
-          `<p class="intro-text">Außer dir ist noch niemand dabei. Schick den Einladungslink herum!</p>`);
+          `<p class="players-empty">Außer dir ist noch niemand dabei. Schick den Einladungslink herum!</p>`);
       }
     } else {
-      container.querySelector(".intro-text")?.remove();
+      container.querySelector(".players-empty")?.remove();
     }
 
     const keep = new Set();
@@ -255,7 +280,7 @@ ${link}`);
       let card = container.querySelector(`[data-board="${CSS.escape(id)}"]`);
       if (!card) {
         card = document.createElement("article");
-        card.className = "board-card";
+        card.className = "player";
         card.dataset.board = id;
         card.style.setProperty("--i", idx);
         card.innerHTML = `
@@ -274,7 +299,7 @@ ${link}`);
       const b = r.board;
       card.classList.toggle("me", isMe);
       card.querySelector(".ph").innerHTML = `
-        <span class="rank">${r.rank}.</span>
+        <span class="player-rank" aria-label="Platz ${r.rank}">${r.rank}</span>
         <strong class="name">${escapeHtml(b.name)}</strong>
         ${isMe ? `<span class="tag">Du · Spielleitung</span>` : ""}
         ${r.lines.length ? `<span class="badge">BINGO ×${r.lines.length}</span>` : ""}`;
@@ -360,7 +385,7 @@ ${link}`);
     } else if (t.dataset.del) {
       const b = ctx().boards.find((x) => x.id === t.dataset.del);
       if (!b || !confirm(`${b.name} wirklich aus dem Spiel entfernen? Das Feld wird dabei gelöscht.`)) return;
-      const card = t.closest(".board-card");
+      const card = t.closest(".player");
       card.classList.add("leaving");
       const batch = writeBatch(db);
       batch.delete(sub("boards", b.id));

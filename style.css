@@ -818,7 +818,6 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
 }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 #home .check { margin: 4px 0 0; font-weight: 600; font-size: 0.95rem; }
-.watch-link { margin-top: 18px; }
 [data-only]:not([hidden]) { animation: fade-up 0.35s var(--ease) both; }
 
 /* Passwort mit Auge-Knopf */
@@ -936,14 +935,71 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
 
 /* ---------- Spielleitung ---------- */
 
+/* Einheitlicher Kopf jeder Einstellungs-Karte: Symbol, Überschrift, Unterzeile (optional Schalter) */
+.set-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.set-head:last-child { margin-bottom: 0; }
+.set-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px rgba(216, 155, 22, 0.25);
+  font-size: 1.4rem;
+  line-height: 1;
+  transition: transform 0.5s var(--spring), background 0.4s;
+}
+.set-title { flex: 1; min-width: 0; }
+.set-title h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 1.2rem; }
+.set-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; font-weight: 600; line-height: 1.35; }
+.set-label { display: block; margin: 0 0 4px; font-size: 1rem; font-weight: 800; }
+.set-card .hint { margin: 0 0 10px; }
+.set-card form + .perm { margin-top: 14px; }
+.set-block + .set-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.set-block > .perm:last-child { margin-bottom: 0; }
+.set-card .actions { margin-bottom: 0; }
+
+/* Felder sperren */
 .lock-card { transition: background 0.4s, box-shadow 0.4s; }
 .lock-card.is-locked { background: linear-gradient(160deg, #fff3f1, #ffe4e0); box-shadow: 0 0 0 2px rgba(192, 38, 45, 0.35), var(--shadow); }
-.lock-row { display: flex; align-items: center; gap: 14px; }
-.lock-icon { font-size: 2rem; transition: transform 0.5s var(--spring); }
-.is-locked .lock-icon { transform: rotate(-12deg) scale(1.1); }
-.lock-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.lock-text strong { font-size: 1.15rem; }
-.lock-text .muted { font-size: 0.9rem; }
+.lock-card.is-locked .set-icon { background: #ffd9d4; box-shadow: inset 0 0 0 1px rgba(192, 38, 45, 0.25); transform: rotate(-8deg); }
+
+/* Gefahrenzone */
+.danger-card .set-icon { background: #ffe1df; box-shadow: inset 0 0 0 1px rgba(192, 38, 45, 0.2); }
+
+/* Spielerliste in der Karte „Spieler“ */
+.players { display: grid; gap: 10px; }
+.players-empty { margin: 0; padding: 14px; border-radius: 14px; background: var(--paper-2); color: var(--muted); text-align: center; font-weight: 600; }
+.player {
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: transform 0.3s var(--ease), opacity 0.3s;
+}
+.player.me { box-shadow: inset 0 0 0 2px var(--gold); }
+.player.leaving { opacity: 0; transform: scale(0.95); }
+.player .ph { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+.player .name { min-width: 0; overflow-wrap: anywhere; }
+.player-rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.player .meta { margin-top: 4px; }
+.player .perm { background: var(--paper); margin-top: 10px; }
+.player .actions { margin: 10px 0 0; }
 
 .perm {
   display: flex;
@@ -1140,7 +1196,6 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
 
 /* Spiel zurücksetzen */
 .danger-card { margin-top: 28px; box-shadow: 0 0 0 2px rgba(192, 38, 45, 0.25), var(--shadow); }
-.danger-card .danger-gap { margin-top: 24px; }
 .btn.danger-fill { background: linear-gradient(180deg, #d4363d, var(--red-dark)); border-color: var(--red-dark); color: #fff; }
 .reset-list { margin: 0 0 8px; padding-left: 20px; }
 .check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -1192,7 +1247,6 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
   .dd-num { width: 52px; height: 52px; font-size: 1.8rem; }
   .pill { padding: 10px 12px; }
   .bingo-banner { font-size: 1.15rem; padding: 12px; }
-  .lock-row { gap: 10px; }
 }
 
 /* ---------- Weniger Bewegung ---------- */
