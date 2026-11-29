@@ -139,7 +139,11 @@ mit einem zweiten Testkonto beitreten.
 - Auch mit dem Einladungslink kann man auf **👀 Als Gast zuschauen** tippen.
 - Ohne Link: auf der Startseite **👀 Als Gast zuschauen** antippen und einen Link zum Spiel einfügen.
 - Das Gerät merkt sich das Spiel, beim nächsten Öffnen der Seite geht es direkt weiter.
-  Oben im Spiel führt **„Anmelden oder mitspielen“** zur Anmeldung.
+  Oben im Spiel führt **„Anmelden“** zur Anmeldung. Öffnet man später den **Einladungslink**, kommt
+  trotzdem die Anmeldung mit der Einladung (nicht wieder der Zuschauer-Modus).
+- **Wichtig:** Mit dem Zuschauer-Link (oder der Adresse aus der Adresszeile) kann man **nicht mitspielen**,
+  auch nicht nach dem Anmelden. Wer mitspielen soll, braucht den **Einladungslink**
+  (Knopf **„🔗 Einladungslink kopieren“** oder **💬 WhatsApp** im Bereich Einladungslink).
 - Der Zuschauer-Link lässt sich nicht ändern. Wer ihn hat, kann immer zuschauen, solange es das Spiel gibt.
 
 ### Mehrere Spiele

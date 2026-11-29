@@ -147,7 +147,8 @@ async function boot() {
   }
   // Gast: Zuschauer-Link, oder schon einmal als Gast zugeschaut
   const guestGame = storageGet("bingoGast");
-  if (linkGame && (startParams.get("zuschauen") || guestGame === linkGame)) return watchAsGuest(linkGame);
+  // Einladungslink: nie automatisch zuschauen, sondern Anmelden/Konto erstellen anbieten (Gast geht trotzdem)
+  if (linkGame && !state.invite && (startParams.get("zuschauen") || guestGame === linkGame)) return watchAsGuest(linkGame);
   if (!linkGame && guestGame) return watchAsGuest(guestGame);
   showAuth();
 }
@@ -900,12 +901,17 @@ function renderGuestBar(board) {
   bar.hidden = false;
   if (!state.user) {
     $("guest-text").textContent = "👀 Du schaust als Gast zu. ";
-    action.textContent = "Anmelden oder mitspielen";
+    action.textContent = state.invite?.gameId === state.gameId ? "Anmelden und mitspielen" : "Anmelden";
     action.hidden = false;
-  } else {
+  } else if (state.invite?.gameId === state.gameId) {
     $("guest-text").textContent = "👀 Du schaust bei diesem Spiel nur zu. ";
     action.textContent = "Mitspielen";
-    action.hidden = state.invite?.gameId !== state.gameId;
+    action.hidden = false;
+  } else {
+    // Ohne Einladungscode kann man nicht beitreten (z. B. über den Zuschauer-Link gekommen)
+    const owner = state.game?.ownerName;
+    $("guest-text").textContent = `👀 Du schaust bei diesem Spiel nur zu. Zum Mitspielen brauchst du den Einladungslink${owner ? ` von ${owner}` : " der Spielleitung"}.`;
+    action.hidden = true;
   }
 }
 

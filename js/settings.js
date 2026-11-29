@@ -88,7 +88,7 @@ export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => 
         <p class="hint">Zum Mitspielen: Wer ihn öffnet, kann mit seinem Konto beitreten. Einfach in die Familiengruppe schicken.</p>
         <input type="text" data-invite-link readonly aria-label="Einladungslink" value="Wird geladen …">
         <div class="row wrap-row actions">
-          <button type="button" class="btn small" data-invite-copy>🔗 Link kopieren</button>
+          <button type="button" class="btn small" data-invite-copy>🔗 Einladungslink kopieren</button>
           <a class="btn small" data-invite-wa target="_blank" rel="noopener">💬 WhatsApp</a>
           <button type="button" class="btn small ghost danger" data-invite-renew>Neuen Link erzeugen</button>
         </div>
@@ -99,10 +99,11 @@ export function createSettingsView({ root, getCtx, onDeleted, onSongsOn = () => 
       </div>
       <div class="set-block">
         <h3 class="set-label">Zuschauer-Link</h3>
-        <p class="hint">Ohne Konto zuschauen (alle Felder, Rangliste, Kalender), aber nicht beitreten. Praktisch für Verwandte, die nur mitfiebern wollen.</p>
+        <p class="hint">Ohne Konto zuschauen (alle Felder, Rangliste, Kalender). Praktisch für Verwandte, die nur mitfiebern wollen.</p>
+        <p class="set-warn">⚠️ Mit diesem Link kann man <strong>nicht mitspielen</strong>. Wer mitspielen soll, braucht den Einladungslink oben.</p>
         <input type="text" data-watch-link readonly aria-label="Zuschauer-Link">
         <div class="row wrap-row actions">
-          <button type="button" class="btn small" data-watch-copy>🔗 Link kopieren</button>
+          <button type="button" class="btn small" data-watch-copy>🔗 Zuschauer-Link kopieren</button>
           <a class="btn small" data-watch-wa target="_blank" rel="noopener">💬 WhatsApp</a>
         </div>
       </div>
@@ -345,11 +346,11 @@ ${link}`);
       });
   });
 
-  q("[data-watch-copy]").addEventListener("click", () => copyText(watchLink(ctx().gameId)));
+  q("[data-watch-copy]").addEventListener("click", () => copyText(watchLink(ctx().gameId), "🔗 Zuschauer-Link kopiert (nur zum Zuschauen)."));
   q("[data-watch-link]").addEventListener("focus", (e) => e.target.select());
 
   q("[data-invite-copy]").addEventListener("click", () => {
-    if (st.invite) copyText(inviteLink(ctx().gameId, st.invite.code));
+    if (st.invite) copyText(inviteLink(ctx().gameId, st.invite.code), "🔗 Einladungslink kopiert.");
   });
   q("[data-invite-link]").addEventListener("focus", (e) => e.target.select());
 

@@ -956,6 +956,7 @@ input[readonly] { background-color: var(--paper-2); color: var(--muted); font-si
 .set-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; font-weight: 600; line-height: 1.35; }
 .set-label { display: block; margin: 0 0 4px; font-size: 1rem; font-weight: 800; }
 .set-card .hint { margin: 0 0 10px; }
+.set-warn { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--gold-soft); color: #5e4200; font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
 .set-card form + .perm { margin-top: 14px; }
 .set-block + .set-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .set-block > .perm:last-child { margin-bottom: 0; }
