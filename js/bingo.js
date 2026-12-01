@@ -12,6 +12,40 @@ export function normalize(word) {
   return String(word ?? "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+// Emojis samt Hautfarben, Flaggen-Buchstaben, Verbindern (ZWJ) und Varianten-Zeichen.
+const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|[‍⃣︎️]/gu;
+
+/**
+ * Schlüssel für den Treffer-Abgleich eines Eintrags (Feld oder Tageswort).
+ * Ändert nichts an den gespeicherten Wörtern, nur am Vergleich:
+ *  - Groß/Klein und alle Leerzeichen sind egal,
+ *  - alles in runden Klammern fällt weg: „Haus (Wand)“ → „haus“,
+ *  - Emojis fallen weg: „Glühwein 🍷“ → „glühwein“; steht nur ein Emoji da, zählt das Emoji,
+ *  - „/“ trennt Alternativen: „Nikolaus/Weihnachtsmann“ trifft beide Wörter.
+ */
+export function matchKeys(word) {
+  const base = String(word ?? "").normalize("NFC").replace(/\([^)]*\)?/g, " ");
+  const keys = new Set();
+  for (const part of base.split("/")) {
+    const text = part.replace(EMOJI, "").toLowerCase().replace(/\s+/g, "");
+    const emojiOnly = part.replace(/[\s︎️]/g, "");
+    if (text) keys.add(text);
+    else if (emojiOnly) keys.add(emojiOnly);
+  }
+  if (!keys.size) {
+    // z. B. nur „(Wand)“: dann eben der ganze Eintrag
+    const all = normalize(word).replace(/\s+/g, "");
+    if (all) keys.add(all);
+  }
+  return [...keys];
+}
+
+/** Passen zwei Einträge zusammen (mindestens ein gemeinsamer Abgleich-Schlüssel)? */
+export function wordsMatch(a, b) {
+  const kb = new Set(matchKeys(b));
+  return matchKeys(a).some((k) => kb.has(k));
+}
+
 export function cleanWord(word) {
   return String(word ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_WORD_LENGTH);
 }
@@ -48,16 +82,25 @@ export function daysMap(dayDocs) {
   return map;
 }
 
-/** Alle gezogenen Wörter: normalisiertes Wort → erster Tag, an dem es dran war. */
+/** Alle gezogenen Wörter: Abgleich-Schlüssel (siehe matchKeys) → erster Tag, an dem es dran war. */
 export function drawnMap(days) {
   const map = new Map();
   for (const n of [...days.keys()].sort((a, b) => a - b)) {
     for (const w of days.get(n)) {
-      const k = normalize(w);
-      if (k && !map.has(k)) map.set(k, n);
+      for (const k of matchKeys(w)) if (!map.has(k)) map.set(k, n);
     }
   }
   return map;
+}
+
+/** Erster Tag, an dem ein Eintrag getroffen wurde, sonst null. */
+export function drawnDay(drawn, word) {
+  let day = null;
+  for (const k of matchKeys(word)) {
+    const n = drawn.get(k);
+    if (n !== undefined && (day === null || n < day)) day = n;
+  }
+  return day;
 }
 
 /** Ist das Türchen für Spieler schon offen? */
@@ -77,10 +120,7 @@ export function dayLabel(n) {
 
 /** true/false je Feld: wurde das Wort schon gezogen? */
 export function hitMask(cells, drawn) {
-  return cells.map((c) => {
-    const n = normalize(c);
-    return n !== "" && drawn.has(n);
-  });
+  return cells.map((c) => drawnDay(drawn, c) !== null);
 }
 
 const LINES = (() => {
@@ -140,9 +180,9 @@ export function ranking(boards, drawn, mode = "lines") {
 }
 
 export function boardsWith(boards, word) {
-  const n = normalize(word);
-  if (!n) return [];
-  return boards.filter((b) => cellsOf(b).some((c) => normalize(c) === n));
+  const keys = new Set(matchKeys(word));
+  if (!keys.size) return [];
+  return boards.filter((b) => cellsOf(b).some((c) => matchKeys(c).some((k) => keys.has(k))));
 }
 
 /** Ähnliche Einträge (enthält / ist enthalten) – hilft bei Tippfehlern und Varianten. */
@@ -153,7 +193,7 @@ export function similarEntries(boards, word) {
   for (const b of boards) {
     for (const c of cellsOf(b)) {
       const m = normalize(c);
-      if (m && m !== n && (m.includes(n) || n.includes(m))) out.push({ name: b.name, word: c });
+      if (m && !wordsMatch(c, word) && (m.includes(n) || n.includes(m))) out.push({ name: b.name, word: c });
     }
   }
   return out;

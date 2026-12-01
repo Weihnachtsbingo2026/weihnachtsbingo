@@ -310,6 +310,12 @@ Ganz unten im Reiter **⚙️ Spiel**:
   - Android (Chrome): ⋮ → „Zum Startbildschirm hinzufügen“
 - Groß- und Kleinschreibung ist egal, beim Benutzernamen und bei den Wörtern. Die Schreibweise der
   Wörter sollte aber passen („Glühwein“ ist nicht dasselbe wie „Gluehwein“).
+- Beim Vergleich der Wörter gilt außerdem:
+  - Leerzeichen sind egal („Weihnachts mann“ = „Weihnachtsmann“).
+  - Emojis werden ignoriert („Glühwein 🍷“ = „Glühwein“). Steht nur ein Emoji da (z. B. „🎄“),
+    wird mit dem Emoji verglichen.
+  - Alles in Klammern wird ignoriert („Haus (Wand)“ = „Haus“).
+  - Ein „/“ trennt Alternativen: „Nikolaus/Weihnachtsmann“ zählt, wenn eins der beiden Wörter dran war.
 
 ## Kosten
 
@@ -321,7 +327,7 @@ Eine Familie braucht davon nur einen Bruchteil. Es ist keine Kreditkarte nötig,
 ### Update „Safari lädt immer die neue Version“
 
 Bisher konnten Browser (vor allem Safari am iPhone) nach einem Update noch alte Dateien aus dem Speicher
-verwenden. Jetzt steht in `index.html` und `admin.html` eine Versionsnummer (`?v=2026-11-29`). Sobald sie sich
+verwenden. Jetzt steht in `index.html` und `admin.html` eine Versionsnummer (`?v=2026-12-01`). Sobald sie sich
 ändert, lädt jeder Browser automatisch die neuen Dateien, ganz ohne Cache leeren. Hochladen:
 `index.html`, `admin.html` und `js/lokal.js`. Wichtig: **immer alle geänderten Dateien zusammen hochladen**.
 

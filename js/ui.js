@@ -3,6 +3,7 @@
 import {
   MAX_WORD_LENGTH, MAX_WORDS_PER_DAY, normalize, cleanWord, escapeHtml,
   dayNumbers, isDayOpen, isToday, dayLabel, boardsWith, similarEntries, drawnMap,
+  drawnDay, matchKeys,
 } from "./bingo.js";
 
 export const $ = (id) => document.getElementById(id);
@@ -382,7 +383,7 @@ export function miniGridHtml(score, drawn) {
     if (!c.trim()) cls.push("empty");
     if (score.mask[i]) cls.push("hit");
     if (onLine.has(i)) cls.push("line");
-    const day = score.mask[i] ? drawn.get(normalize(c)) : null;
+    const day = score.mask[i] ? drawnDay(drawn, c) : null;
     return `<div class="${cls.join(" ")}" title="${escapeHtml(c)}${day ? ` – ${day}. Dezember` : ""}"><span class="${fitClass(c)}">${escapeHtml(c) || "·"}</span></div>`;
   }).join("")}</div>`;
 }
@@ -396,7 +397,7 @@ export function miniGridHtml(score, drawn) {
  * @param songs  (optional) (n) => { picked, random } – Lieder des Abends
  */
 export function calendarHtml(days, boards, { myCells = [], admin = false, songs = () => null } = {}) {
-  const mine = new Set(myCells.map(normalize).filter(Boolean));
+  const mine = new Set(myCells.flatMap(matchKeys));
   return dayNumbers().map((n, idx) => {
     const words = days.get(n) ?? [];
     const open = admin || isDayOpen(n);
@@ -404,7 +405,7 @@ export function calendarHtml(days, boards, { myCells = [], admin = false, songs 
     if (!open) cls.push("closed");
     if (words.length) cls.push("filled");
     if (isToday(n)) cls.push("today");
-    const iHave = words.some((w) => mine.has(normalize(w)));
+    const iHave = words.some((w) => matchKeys(w).some((k) => mine.has(k)));
     if (iHave) cls.push("mine");
     const hitters = new Set();
     for (const w of words) for (const b of boardsWith(boards, w)) hitters.add(b.id);
@@ -512,7 +513,7 @@ export function createDayEditor({ getBoards, getDays, getMeta = () => null, onSa
     }
     const boards = getBoards();
     const parts = [];
-    const otherDay = drawnMap(getDays()).get(normalize(word));
+    const otherDay = drawnDay(drawnMap(getDays()), word);
     if (otherDay && otherDay !== st.day) parts.push(`⚠️ War schon am ${otherDay}. Dezember dran.`);
     const exact = boardsWith(boards, word);
     parts.push(exact.length

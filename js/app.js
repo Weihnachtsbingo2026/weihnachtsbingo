@@ -12,7 +12,7 @@ import {
 } from "./account.js";
 import {
   CELL_COUNT, MIN_PASSWORD_LENGTH, MAX_GAME_NAME_LENGTH, SEASON_YEAR, normalize, cleanWord, cleanName,
-  isValidName, accountEmail, cellsOf, canAddWords, daysMap, drawnMap, scoreBoard, ranking, isDayOpen,
+  isValidName, accountEmail, cellsOf, canAddWords, daysMap, drawnMap, drawnDay, scoreBoard, ranking, isDayOpen,
   escapeHtml, emptyCells, swapCells, nameKey, loginKey, newSecret, gameIdFrom, songsEnabled, randomId,
 } from "./bingo.js";
 import {
@@ -987,7 +987,7 @@ function renderMine(board) {
     const wordEl = btn.querySelector(".cell-word");
     wordEl.textContent = word.trim() ? word : (canEdit ? "+" : "–");
     wordEl.className = `cell-word ${fitClass(word)}`.trim();
-    const day = hit ? drawn.get(normalize(word)) : null;
+    const day = hit ? drawnDay(drawn, word) : null;
     btn.querySelector(".cell-day").textContent = day ? `${day}.` : "";
     btn.setAttribute("aria-label", `Feld ${i + 1}: ${word || "leer"}${hit ? `, am ${day}. Dezember gezogen` : ""}`);
     if (hit && !wasHit && !reducedMotion()) {
